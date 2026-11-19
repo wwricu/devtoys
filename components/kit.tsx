@@ -3,10 +3,8 @@
 import {
   Children,
   Fragment,
-  createContext,
   isValidElement,
   useCallback,
-  useContext,
   useEffect,
   useRef,
   useState,
@@ -148,8 +146,6 @@ export function Panel({
   children: React.ReactNode;
   className?: string;
 }) {
-  const { t } = useLang();
-  const pane = useContext(PaneControlsContext);
   return (
     <section
       className={`flex min-h-0 flex-1 flex-col overflow-hidden rounded border border-neutral-200 bg-white dark:border-neutral-800 dark:bg-neutral-900 ${className ?? ""}`}
@@ -162,23 +158,6 @@ export function Panel({
         <div className="flex min-w-0 flex-wrap items-center justify-end gap-1.5">
           {actions}
         </div>
-        {pane && (
-          <button
-            type="button"
-            onClick={pane.collapse}
-            title={t.hidePane}
-            aria-label={t.hidePane}
-            // Each pane hides toward its own outer edge; stacked panes keep the
-            // button trailing like every other collapse control.
-            className={`shrink-0 rounded p-0.5 text-neutral-400 hover:bg-neutral-200 hover:text-neutral-600 dark:text-neutral-500 dark:hover:bg-neutral-700 dark:hover:text-neutral-300 ${
-              pane.edge === "start" && pane.orientation === "row"
-                ? "md:order-first"
-                : ""
-            }`}
-          >
-            <PaneChevron edge={pane.edge} orientation={pane.orientation} />
-          </button>
-        )}
       </header>
       {children}
     </section>
@@ -209,16 +188,6 @@ const sessionShares = new Map<string, number[]>();
 
 type PaneEdge = "start" | "end";
 type SplitOrientation = "row" | "column";
-
-type PaneControls = {
-  /** Which edge the pane collapses toward, so its header button points there. */
-  edge: PaneEdge;
-  orientation: SplitOrientation;
-  collapse: () => void;
-};
-
-/** Null outside a split group, which hides the header buttons. */
-const PaneControlsContext = createContext<PaneControls | null>(null);
 
 function PaneChevron({
   edge,
@@ -276,11 +245,20 @@ function RestoreBar({
       aria-label={t.showPane}
       className="mt-1 flex h-7 w-full shrink-0 items-center justify-center gap-1.5 rounded border border-neutral-300 bg-neutral-100 text-xs text-neutral-600 hover:bg-neutral-200 hover:text-neutral-800 dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-300 dark:hover:bg-neutral-700 dark:hover:text-neutral-100"
     >
-      <PaneChevron edge={edge} orientation={orientation} />
+      {/* Pointing back the other way keeps the two arrows at the same spot from
+          meaning opposite things. */}
+      <span className="inline-flex rotate-180">
+        <PaneChevron edge={edge} orientation={orientation} />
+      </span>
       {t.showPane}
     </button>
   );
 }
+
+/** A pane that is itself a split group hides through its own panes, so it gets
+    no bar of its own. */
+const isOwnGroup = (pane: React.ReactNode): boolean =>
+  isValidElement(pane) && pane.type === Split;
 
 /**
  * Panes across draggable gutters. The group keeps the size the page gave it; a
@@ -417,19 +395,19 @@ export function Split({
                 className="flex min-h-0 min-w-0 flex-col"
                 style={{ flex: share(i) }}
               >
-                <PaneControlsContext.Provider
-                  value={
-                    collapsed === null
-                      ? {
-                          edge: edgeOf(i),
-                          orientation,
-                          collapse: () => setCollapsed(i),
-                        }
-                      : null
-                  }
-                >
-                  {pane}
-                </PaneControlsContext.Provider>
+                {pane}
+                {collapsed === null && !isOwnGroup(pane) && (
+                  <button
+                    type="button"
+                    onClick={() => setCollapsed(i)}
+                    title={t.hidePane}
+                    aria-label={t.hidePane}
+                    className="-mt-px flex h-5 w-full shrink-0 items-center justify-center gap-1 rounded-b border border-t-0 border-neutral-200 bg-neutral-50 text-[11px] text-neutral-500 hover:bg-neutral-100 hover:text-neutral-700 dark:border-neutral-800 dark:bg-neutral-800/60 dark:text-neutral-400 dark:hover:bg-neutral-700 dark:hover:text-neutral-200"
+                  >
+                    <PaneChevron edge={edgeOf(i)} orientation={orientation} />
+                    {t.hidePane}
+                  </button>
+                )}
               </div>
             )}
             {i < count - 1 && collapsed === null && (
