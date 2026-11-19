@@ -253,8 +253,12 @@ function PaneChevron({
   );
 }
 
-/** The sliver that replaces a collapsed pane; clicking it brings the pane back. */
-function RestorePane({
+/**
+ * Brings the hidden pane back. One bar at the bottom of the group, not a sliver
+ * where the pane was: the sliver sat mid-page for a side pane and, at 24px in
+ * near-page colours, was only found by dragging the mouse over it.
+ */
+function RestoreBar({
   edge,
   orientation,
   onRestore,
@@ -270,11 +274,10 @@ function RestorePane({
       onClick={onRestore}
       title={t.showPane}
       aria-label={t.showPane}
-      className={`flex h-6 w-full shrink-0 items-center justify-center rounded border border-neutral-200 bg-neutral-50 text-neutral-400 hover:bg-neutral-100 hover:text-neutral-600 dark:border-neutral-800 dark:bg-neutral-900 dark:text-neutral-500 dark:hover:bg-neutral-800 dark:hover:text-neutral-300 ${
-        orientation === "row" ? "md:h-full md:w-6" : ""
-      }`}
+      className="mt-1 flex h-7 w-full shrink-0 items-center justify-center gap-1.5 rounded border border-neutral-300 bg-neutral-100 text-xs text-neutral-600 hover:bg-neutral-200 hover:text-neutral-800 dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-300 dark:hover:bg-neutral-700 dark:hover:text-neutral-100"
     >
       <PaneChevron edge={edge} orientation={orientation} />
+      {t.showPane}
     </button>
   );
 }
@@ -400,58 +403,61 @@ export function Split({
     );
 
   return (
-    <div
-      ref={box}
-      className={`flex min-h-0 flex-1 flex-col ${
-        orientation === "row" ? "md:flex-row" : ""
-      } ${className ?? ""}`}
-    >
-      {panes.map((pane, i) => (
-        <Fragment key={i}>
-          {collapsed === i ? (
-            <RestorePane
-              edge={edgeOf(i)}
-              orientation={orientation}
-              onRestore={() => setCollapsed(null)}
-            />
-          ) : (
-            <div
-              className="flex min-h-0 min-w-0 flex-col"
-              style={{ flex: share(i) }}
-            >
-              <PaneControlsContext.Provider
-                value={
-                  collapsed === null
-                    ? {
-                        edge: edgeOf(i),
-                        orientation,
-                        collapse: () => setCollapsed(i),
-                      }
-                    : null
-                }
+    <div className={`flex min-h-0 flex-1 flex-col ${className ?? ""}`}>
+      <div
+        ref={box}
+        className={`flex min-h-0 flex-1 flex-col ${
+          orientation === "row" ? "md:flex-row" : ""
+        }`}
+      >
+        {panes.map((pane, i) => (
+          <Fragment key={i}>
+            {collapsed === i ? null : (
+              <div
+                className="flex min-h-0 min-w-0 flex-col"
+                style={{ flex: share(i) }}
               >
-                {pane}
-              </PaneControlsContext.Provider>
-            </div>
-          )}
-          {i < count - 1 && collapsed === null && (
-            <div
-              role="separator"
-              aria-orientation={orientation === "column" ? "horizontal" : "vertical"}
-              aria-label={t.resizePanes}
-              aria-valuenow={Math.round(values[i] * 100)}
-              aria-valuemin={15}
-              aria-valuemax={85}
-              tabIndex={0}
-              onPointerDown={onPointerDown(i)}
-              onKeyDown={onKeyDown(i)}
-              className={`h-1 w-full shrink-0 cursor-row-resize touch-none rounded bg-neutral-200 hover:bg-neutral-300 focus-visible:bg-neutral-400 focus-visible:outline-none dark:bg-neutral-800 dark:hover:bg-neutral-700 ${
-                orientation === "row" ? "md:h-full md:w-1 md:cursor-col-resize" : ""
-              }`}
-            />
-          )}
-        </Fragment>
-      ))}
+                <PaneControlsContext.Provider
+                  value={
+                    collapsed === null
+                      ? {
+                          edge: edgeOf(i),
+                          orientation,
+                          collapse: () => setCollapsed(i),
+                        }
+                      : null
+                  }
+                >
+                  {pane}
+                </PaneControlsContext.Provider>
+              </div>
+            )}
+            {i < count - 1 && collapsed === null && (
+              <div
+                role="separator"
+                aria-orientation={orientation === "column" ? "horizontal" : "vertical"}
+                aria-label={t.resizePanes}
+                aria-valuenow={Math.round(values[i] * 100)}
+                aria-valuemin={15}
+                aria-valuemax={85}
+                tabIndex={0}
+                onPointerDown={onPointerDown(i)}
+                onKeyDown={onKeyDown(i)}
+                className={`h-1 w-full shrink-0 cursor-row-resize touch-none rounded bg-neutral-200 hover:bg-neutral-300 focus-visible:bg-neutral-400 focus-visible:outline-none dark:bg-neutral-800 dark:hover:bg-neutral-700 ${
+                  orientation === "row" ? "md:h-full md:w-1 md:cursor-col-resize" : ""
+                }`}
+              />
+            )}
+          </Fragment>
+        ))}
+      </div>
+      {collapsed === null ? null : (
+        <RestoreBar
+          edge={edgeOf(collapsed)}
+          orientation={orientation}
+          onRestore={() => setCollapsed(null)}
+        />
+      )}
     </div>
   );
 }
