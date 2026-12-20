@@ -51,11 +51,14 @@ function plainForm(value: unknown): string {
   return scalar(value);
 }
 
-/** `key:` followed by indented children, or `key: plain` on one line. */
+/** `key:` followed by indented children, or `key: plain` on one line.
+ *  `pad` prefixes the key line; `childPad` indents the block under it, which is
+ *  not `pad + unit` when the key shares a line with a sequence dash. */
 function emitEntry(
   key: string,
   value: unknown,
   pad: string,
+  childPad: string,
   unit: string,
   out: string[],
 ): void {
@@ -64,7 +67,7 @@ function emitEntry(
     return;
   }
   out.push(`${pad}${keyText(key)}:`);
-  emit(value, pad + unit, unit, out);
+  emit(value, childPad, unit, out);
 }
 
 function emit(value: unknown, pad: string, unit: string, out: string[]): void {
@@ -79,12 +82,20 @@ function emit(value: unknown, pad: string, unit: string, out: string[]): void {
         emit(item, pad + unit, unit, out);
         continue;
       }
-      // Map item: the first entry shares the line with the dash.
+      // Map item: the first entry shares the line with the dash, and nested
+      // blocks line up under the key rather than under the dash.
       const entries = Object.entries(item as Record<string, unknown>);
       const bulletPad = pad + "- ";
-      const contPad = pad + " ".repeat(2);
+      const contPad = pad + "  ";
       entries.forEach(([k, v], idx) =>
-        emitEntry(k, v, idx === 0 ? bulletPad : contPad, unit, out),
+        emitEntry(
+          k,
+          v,
+          idx === 0 ? bulletPad : contPad,
+          contPad + unit,
+          unit,
+          out,
+        ),
       );
     }
     return;
@@ -92,7 +103,7 @@ function emit(value: unknown, pad: string, unit: string, out: string[]): void {
 
   if (value && typeof value === "object") {
     for (const [k, v] of Object.entries(value as Record<string, unknown>))
-      emitEntry(k, v, pad, unit, out);
+      emitEntry(k, v, pad, pad + unit, unit, out);
     return;
   }
   out.push(`${pad}${scalar(value)}`);
