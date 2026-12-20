@@ -52,7 +52,13 @@ export default function JwtSigner() {
 
   const verify = async () => {
     setError(null);
-    setResult(await verifyJwt(verifying, secret));
+    try {
+      setResult(await verifyJwt(verifying, secret));
+    } catch {
+      // A signature segment that is not valid Base64URL makes atob throw.
+      setResult(null);
+      setError(L.verifyBadSignature);
+    }
   };
 
   const verdict = (r: VerifyResult) => {

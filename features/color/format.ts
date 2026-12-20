@@ -46,6 +46,7 @@ export function parseColor(text: string): Rgba | null {
     const kind = func[1];
     const body = func[2].replace(/\//g, " ").replace(/,/g, " ").trim();
     const parts = body.split(/\s+/).filter((p) => p !== "");
+    const percent = parts.map((p) => p.endsWith("%"));
     const nums = parts.map((p) =>
       p.endsWith("%") ? Number(p.slice(0, -1)) : Number(p),
     );
@@ -57,7 +58,7 @@ export function parseColor(text: string): Rgba | null {
         r: clamp255(scale ? (nums[0] / 100) * 255 : nums[0]),
         g: clamp255(scale ? (nums[1] / 100) * 255 : nums[1]),
         b: clamp255(scale ? (nums[2] / 100) * 255 : nums[2]),
-        a: nums.length > 3 ? clamp1(nums[3]) : 1,
+        a: nums.length > 3 ? clamp1(percent[3] ? nums[3] / 100 : nums[3]) : 1,
       };
     }
     if (kind === "hsl" || kind === "hsla") {
@@ -65,7 +66,7 @@ export function parseColor(text: string): Rgba | null {
         h: ((nums[0] % 360) + 360) % 360,
         s: clamp1(nums[1] / 100),
         l: clamp1(nums[2] / 100),
-        a: nums.length > 3 ? clamp1(nums[3]) : 1,
+        a: nums.length > 3 ? clamp1(percent[3] ? nums[3] / 100 : nums[3]) : 1,
       });
     }
   }

@@ -247,11 +247,17 @@ export function jsonToJava(
     for (const [json, child] of entry.children) {
       fields.push({ json, java: fieldName(json, used), type: typeOf(child), path: child });
       const node = tree.get(child);
-      const held = node?.kinds.has("array")
-        ? (node.element ?? null)
-        : node?.kinds.has("object")
-          ? child
-          : null;
+      let held: string | null = null;
+      if (node?.kinds.has("array")) {
+        // Arrays may nest several levels deep; the object class lives at the
+        // innermost element path, so descend until the element stops being one.
+        let element = node.element ?? `${child}[]`;
+        while (tree.get(element)?.kinds.has("array"))
+          element = tree.get(element)!.element ?? `${element}[]`;
+        held = element;
+      } else if (node?.kinds.has("object")) {
+        held = child;
+      }
       if (held && tree.get(held)?.kinds.has("object"))
         nested.push(shapeOf(held, names.get(held) ?? "Value"));
     }

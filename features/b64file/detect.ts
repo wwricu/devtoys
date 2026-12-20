@@ -179,7 +179,7 @@ const textKind = (text: string): FileKind => {
     return { mime: "text/html", ext: "html", label: "HTML document" };
   if (lead.startsWith("<?xml") || lead.startsWith("<svg"))
     return { mime: "application/xml", ext: "xml", label: "XML document" };
-  if (lead.startsWith("begin:vcal"))
+  if (lead.startsWith("begin:vcard"))
     return { mime: "text/vcard", ext: "vcf", label: "vCard" };
   if (lead.startsWith("diff --git") || lead.startsWith("@@"))
     return { mime: "text/x-diff", ext: "patch", label: "Git patch" };
@@ -219,18 +219,26 @@ export function decodeToBytes(input: string): DecodeSuccess | DecodeFailure {
     clean = clean.replace(/-/g, "+").replace(/_/g, "/");
   if (!/^[A-Za-z0-9+/]*={0,2}$/.test(clean))
     return { error: "Not valid Base64 text" };
-  const pad = clean.length % 4;
+  // Padding already in the paste is discarded before it is recomputed, so a
+  // stray tail like "QUJD==" cannot grow into "QUJD====" and upset atob.
+  const body = clean.replace(/=+$/, "");
+  const pad = body.length % 4;
   // 4k+1 is the one length no correct encoder can emit, padded or unpadded, so it
   // is the only tail that proves the paste was cut. That dangling char holds 6
   // bits which can never be completed: drop it and keep the whole head, which is
   // where the magic bytes, the image header and all but the last byte live.
   const tailCut = pad === 1;
-  if (tailCut) clean = clean.slice(0, -1);
-  else if (pad > 0) clean += "=".repeat(4 - pad);
+  if (tailCut) clean = body.slice(0, -1);
+  else clean = pad === 0 ? body : body + "=".repeat(4 - pad);
   if (clean === "") return { error: "Not valid Base64 text" };
   if (clean.length / 4 * 3 > MAX_BYTES)
     return { error: `Larger than the ${Math.round(MAX_BYTES / 1048576)} MB browser limit` };
-  const binary = atob(clean);
+  let binary: string;
+  try {
+    binary = atob(clean);
+  } catch {
+    return { error: "Not valid Base64 text" };
+  }
   const bytes = new Uint8Array(binary.length);
   for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
 

@@ -27,10 +27,11 @@ const SPECIAL_KEYS: Special[] = ["setuid", "setgid", "sticky"];
 export default function ChmodCalculator() {
   const { t } = useLang();
   const L = useText(strings);
-  const [seed, setSeed] = useStoredState<string>("chmod.input", "755");
-  const [text, setText] = useState(seed);
+  // The input is the persisted state itself, so a restored value shows up as
+  // soon as useStoredState finishes reading localStorage.
+  const [text, setText] = useStoredState<string>("chmod.input", "755");
   const [values, setValues] = useState<ChmodResult>(
-    () => fromOctal(seed) ?? build(7, 5, 5, false, false, false),
+    () => fromOctal("755") ?? build(7, 5, 5, false, false, false),
   );
 
   const parsed = useMemo(() => fromOctal(text), [text]);
@@ -38,14 +39,10 @@ export default function ChmodCalculator() {
   const commit = (next: ChmodResult) => {
     setValues(next);
     setText(next.octal);
-    setSeed(next.octal);
   };
 
   const shown = parsed ?? values;
-  const error =
-    text.trim() !== "" && parsed === null
-      ? "Enter three or four octal digits (0-7)"
-      : null;
+  const error = text.trim() !== "" && parsed === null ? L.invalidInput : null;
 
   const toggleBit = (row: Who, bit: number) => {
     const current = shown[row];
@@ -84,7 +81,6 @@ export default function ChmodCalculator() {
           value={text}
           onChange={(e) => {
             setText(e.target.value);
-            setSeed(e.target.value);
             const ok = fromOctal(e.target.value);
             if (ok) setValues(ok);
           }}

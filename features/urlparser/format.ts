@@ -26,9 +26,19 @@ export interface UrlParseResult {
 
 function decode(token: string): string {
   try {
-    return decodeURIComponent(token.replace(/\+/g, " "));
+    return decodeURIComponent(token);
   } catch {
     return token;
+  }
+}
+
+/** Form encoding only: "+" means a space in query strings, not in paths. */
+function decodeQuery(token: string): string {
+  const spaced = token.replace(/\+/g, " ");
+  try {
+    return decodeURIComponent(spaced);
+  } catch {
+    return spaced;
   }
 }
 
@@ -56,11 +66,11 @@ export function parseUrl(text: string): UrlParseResult {
   if (query !== "")
     for (const pair of query.split("&")) {
       const eq = pair.indexOf("=");
-      if (eq === -1) params.push({ key: decode(pair), value: "" });
+      if (eq === -1) params.push({ key: decodeQuery(pair), value: "" });
       else
         params.push({
-          key: decode(pair.slice(0, eq)),
-          value: decode(pair.slice(eq + 1)),
+          key: decodeQuery(pair.slice(0, eq)),
+          value: decodeQuery(pair.slice(eq + 1)),
         });
     }
 
@@ -75,7 +85,7 @@ export function parseUrl(text: string): UrlParseResult {
       hostname: u.hostname,
       port: u.port,
       path: decode(u.pathname),
-      search: decode(u.search.replace(/^\?/, "")),
+      search: decodeQuery(u.search.replace(/^\?/, "")),
       hash: decode(u.hash.replace(/^#/, "")),
       origin: inferredScheme ? "" : u.origin,
       segments: segments.map(decode),

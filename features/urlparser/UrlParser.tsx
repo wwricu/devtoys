@@ -32,8 +32,15 @@ export default function UrlParser() {
   const result = useMemo(() => parseUrl(input), [input]);
   const parts: UrlParts | null = result.parts;
 
+  // params holds decoded values, so re-encode them to get a usable query string.
   const queryText = parts
-    ? parts.params.map((p) => `${p.key}=${p.value}`).join("&")
+    ? parts.params
+        .map((p) =>
+          p.value === ""
+            ? encodeURIComponent(p.key)
+            : `${encodeURIComponent(p.key)}=${encodeURIComponent(p.value)}`,
+        )
+        .join("&")
     : "";
 
   return (

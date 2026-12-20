@@ -162,7 +162,18 @@ class Reader {
     if (char === "{") return this.readInlineTable();
     if (char === "") return this.fail("Missing value");
 
-    const token = this.readBareToken();
+    let token = this.readBareToken();
+    // A Local DateTime may separate the date and the time with a space, which
+    // readBareToken stops at; absorb the time part so parseAtom sees it whole.
+    if (/^\d{4}-\d{2}-\d{2}$/.test(token) && this.peek() === " ") {
+      const save = this.at;
+      this.take();
+      let time = "";
+      while (/\d/.test(this.peek()) || this.peek() === ":" || this.peek() === ".")
+        time += this.take();
+      if (/^\d{2}:\d{2}:\d{2}(\.\d+)?$/.test(time)) token += ` ${time}`;
+      else this.at = save;
+    }
     if (token === "true") return true;
     if (token === "false") return false;
     return parseAtom(token, () => this.fail("Malformed value"));

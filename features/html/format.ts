@@ -97,8 +97,8 @@ export function decodeHtml(text: string): string {
         if (!Number.isFinite(code) || code < 0 || code > 0x10ffff) return match;
         return String.fromCodePoint(code);
       }
-      const ch = NAMED[body];
-      return ch !== undefined ? ch : match;
+      if (!Object.hasOwn(NAMED, body)) return match;
+      return NAMED[body];
     }
   );
 }

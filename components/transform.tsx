@@ -39,7 +39,16 @@ export function SimpleTransform({
 }) {
   const { t } = useLang();
   const [input, setInput] = useState("");
-  const { output, error, note } = run(input);
+  let result: TransformResult;
+  try {
+    result = run(input);
+  } catch (err) {
+    result = {
+      output: "",
+      error: err instanceof Error ? err.message : String(err),
+    };
+  }
+  const { output, error, note } = result;
 
   return (
     <div className="flex h-full min-h-0 flex-col gap-2">

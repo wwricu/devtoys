@@ -27,6 +27,7 @@ export const strings = {
       "Only HS256/HS384/HS512 can be verified here (token says {alg})",
     verifyMatches: "Signature matches",
     verifyMismatch: "Signature does not match",
+    verifyBadSignature: "Signature segment is not valid Base64URL",
   },
   zh: {
     // decoder
@@ -55,5 +56,6 @@ export const strings = {
     verifyOnlyHmac: "这里只能验证 HS256/HS384/HS512（令牌写的是 {alg}）",
     verifyMatches: "签名匹配",
     verifyMismatch: "签名不匹配",
+    verifyBadSignature: "签名段不是合法的 Base64URL",
   },
 };

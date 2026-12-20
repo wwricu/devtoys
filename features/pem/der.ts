@@ -228,7 +228,18 @@ export interface Asn1Time {
 
 /** UTCTime / GeneralizedTime -> UTC display string and epoch milliseconds. */
 export function asn1Time(text: string, tag: number): Asn1Time | null {
-  const body = text.trim().replace(/Z$/i, "").replace(/\+00:?(00)?$/i, "");
+  let body = text.trim();
+  // A trailing ±HHMM / ±HH:MM zone shifts the wall clock; fold it into the epoch
+  // so the displayed time is real UTC rather than the literal digits.
+  let offsetMinutes = 0;
+  const zone = /([+-])(\d{2}):?(\d{2})$/.exec(body);
+  if (zone) {
+    offsetMinutes =
+      (zone[1] === "-" ? -1 : 1) *
+      (Number(zone[2]) * 60 + Number(zone[3]));
+    body = body.slice(0, zone.index);
+  }
+  body = body.replace(/Z$/i, "");
   let year: number;
   let rest: string;
   if (tag === 0x17) {
@@ -250,7 +261,7 @@ export function asn1Time(text: string, tag: number): Asn1Time | null {
   ];
   if (parts.some((n) => Number.isNaN(n))) return null;
   const [mm, dd, hh, mi, ss] = parts;
-  const epoch = Date.UTC(year, mm - 1, dd, hh, mi, ss);
+  const epoch = Date.UTC(year, mm - 1, dd, hh, mi, ss) - offsetMinutes * 60000;
   if (Number.isNaN(epoch)) return null;
   return {
     label: new Date(epoch).toISOString().replace("T", " ").replace(".000Z", " UTC"),

@@ -131,6 +131,11 @@ class Scanner {
         out.push({ kind: char === "'" ? "string" : "word", value, upper: "" });
         continue;
       }
+      if (char === "[" && this.peek(1) === "]") {
+        this.at += 2;
+        out.push({ kind: "punct", value: "[]", upper: "[]" });
+        continue;
+      }
       if (char === "[" && /[^\]\s]/.test(this.peek(1))) {
         const start = this.mark();
         this.at++;
@@ -314,6 +319,12 @@ export function formatSql(text: string, options: SqlOptions): SqlRead {
       if (token.value === ".") {
         out = `${out.replace(/[ \t]+$/, "")}.`;
         prev = ".";
+        continue;
+      }
+      if (token.value === "[]") {
+        // Array brackets hang off the type name: text[], not text [].
+        out = `${out.replace(/[ \t]+$/, "")}[]`;
+        prev = "[]";
         continue;
       }
       emit(token.value, !["*", "."].includes(token.value) && prev !== "(");

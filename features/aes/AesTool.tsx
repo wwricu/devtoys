@@ -25,7 +25,7 @@ export default function AesTool() {
     "aes.algorithm",
     "A256GCM",
   );
-  const [secret, setSecret] = useStoredState<string>("aes.key", "");
+  const [secret, setSecret] = useState<string>("");
   const [input, setInput] = useState("");
   const [output, setOutput] = useState("");
   const [error, setError] = useState<string | null>(null);

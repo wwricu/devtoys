@@ -7,7 +7,7 @@ import {
   ToolButton,
   useStoredState,
 } from "@/components/kit";
-import { useText } from "@/lib/i18n";
+import { fill, useText } from "@/lib/i18n";
 import {
   bumpBetween,
   compareVersions,
@@ -41,10 +41,10 @@ export default function SemverTool() {
   const symbol = delta === null ? "" : delta < 0 ? "<" : delta > 0 ? ">" : "=";
   const error =
     (left.trim() !== "" && !a
-      ? `"${left}" is not a Semver 2.0 version`
+      ? fill(L.invalidValue, { value: left })
       : null) ??
     (right.trim() !== "" && !b
-      ? `"${right}" is not a Semver 2.0 version`
+      ? fill(L.invalidValue, { value: right })
       : null);
 
   const verdict =

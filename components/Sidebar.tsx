@@ -137,7 +137,12 @@ export default function Sidebar() {
           toolSearchText(tool).some((text) => text.toLowerCase().includes(q)),
         );
 
-    const favCat = getFavouritesCategory(favs);
+    const favIds = q
+      ? new Set(
+          [...favs].filter((id) => filtered.some((tool) => tool.id === id)),
+        )
+      : favs;
+    const favCat = getFavouritesCategory(favIds);
 
     const realCats = getCategories()
       .map((c) => ({

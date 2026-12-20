@@ -104,9 +104,7 @@ export default function IdnTool() {
                     key={`${label.input}-${label.output}`}
                     className="font-mono text-xs text-neutral-700 dark:text-neutral-200"
                   >
-                    {direction === "ascii"
-                      ? label.input
-                      : `xn--${label.output}`}{" "}
+                    {label.input}{" "}
                     → {label.output}
                   </p>
                 ))}

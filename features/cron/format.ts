@@ -100,8 +100,7 @@ function resolveToken(token: string, def: FieldDef): number {
     throw new Error(
       `'${token}' is not a valid ${def.name.toLowerCase()} value`,
     );
-  let v = n;
-  if (def.key === "dayOfWeek" && v === 7) v = 0;
+  const v = n;
   if (v < def.min || v > def.max)
     throw new Error(
       `${v} is out of range for ${def.name.toLowerCase()} (${def.min}-${def.max})`,
@@ -148,14 +147,17 @@ function parseField(raw: string, def: FieldDef): number[] {
         hi = lo;
       }
     }
-    if (lo > hi)
-      throw new Error(
-        `Range '${body}' runs backwards in ${def.name.toLowerCase()} field`,
-      );
-    for (let v = lo; v <= hi; v += step) {
-      if (def.key === "dayOfWeek" && v === 7) out.add(0);
-      else out.add(v);
+    let end = hi;
+    if (lo > hi) {
+      // The weekday field wraps: fri-sun is 5,6,0 rather than a backwards range.
+      if (def.key !== "dayOfWeek")
+        throw new Error(
+          `Range '${body}' runs backwards in ${def.name.toLowerCase()} field`,
+        );
+      end = hi + 7;
     }
+    for (let v = lo; v <= end; v += step)
+      out.add(def.key === "dayOfWeek" ? v % 7 : v);
   }
   return [...out].sort((a, b) => a - b);
 }
@@ -217,9 +219,14 @@ export function nextRuns(spec: CronSpec, from: Date, count: number): Date[] {
     : new Set([0]);
   const secStep = spec.hasSeconds ? 1000 : 60000;
 
-  const d = new Date(from.getTime() + 1000);
+  const d = new Date(from.getTime());
   d.setMilliseconds(0);
-  if (!spec.hasSeconds) d.setSeconds(0);
+  if (spec.hasSeconds) {
+    if (d.getTime() <= from.getTime()) d.setSeconds(d.getSeconds() + 1);
+  } else {
+    d.setSeconds(0);
+    if (d.getTime() <= from.getTime()) d.setMinutes(d.getMinutes() + 1);
+  }
 
   const out: Date[] = [];
   // Search window: ~4 years, enough for "Feb 29 on a Monday" style expressions.

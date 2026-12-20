@@ -104,7 +104,11 @@ export function applyLines(
       break;
     case "sort-random": {
       const roll = new Uint32Array(out.length);
-      crypto.getRandomValues(roll);
+      // getRandomValues accepts at most 65536 bytes per call, i.e. 16384 Uint32.
+      for (let i = 0; i < roll.length; i += 16384)
+        crypto.getRandomValues(
+          roll.subarray(i, Math.min(i + 16384, roll.length)),
+        );
       out = out
         .map((line, i) => ({ line, roll: roll[i] }))
         .sort((a, b) => a.roll - b.roll)

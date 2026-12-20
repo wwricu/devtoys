@@ -16,6 +16,7 @@ export interface SvgRead {
 /** Tags that can execute script, fetch data, or embed other documents. */
 const DROPPED_TAGS = new Set([
   "script",
+  "style",
   "foreignObject",
   "use",
   "image",

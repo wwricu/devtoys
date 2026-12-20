@@ -95,6 +95,11 @@ export function unescapeString(text: string): UnescapeResult {
           error = `Invalid \\u{{...}} escape at index ${i}`;
           break;
         }
+        // fromCodePoint throws on values above 0x10FFFF and on lone surrogates.
+        if (code > 0x10ffff || (code >= 0xd800 && code <= 0xdfff)) {
+          error = `Code point ${code.toString(16)} is not a valid character`;
+          break;
+        }
         out += String.fromCodePoint(code);
         i = close + 1;
         continue;

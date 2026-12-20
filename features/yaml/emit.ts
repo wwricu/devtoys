@@ -9,6 +9,7 @@ function needsQuote(text: string): boolean {
   if (text !== text.trim()) return true;
   if (/^[-?:,[\]{}#&*!|>'"%@`]/.test(text)) return true;
   if (text.includes(": ") || text.endsWith(":")) return true;
+  if (text.includes(" #") || text.endsWith("#")) return true;
   if (/^(true|false|null|~|yes|no|on|off)$/i.test(text)) return true;
   if (!Number.isNaN(Number(text))) return true;
   return /[\n\t]/.test(text);
@@ -98,7 +99,7 @@ function emit(value: unknown, pad: string, unit: string, out: string[]): void {
 }
 
 export function jsonToYaml(value: unknown, indent: number): string {
-  if (isPlain(value) && typeof value !== "object") return `${scalar(value)}\n`;
+  if (isPlain(value)) return `${plainForm(value)}\n`;
   const unit = " ".repeat(indent);
   const out: string[] = [];
   emit(value, "", unit, out);

@@ -12,6 +12,8 @@ interface Line {
   text: string;
   raw: string;
   no: number;
+  /** Blank lines are kept so block scalars can restore their content. */
+  blank?: boolean;
 }
 
 function stripComment(text: string): string {
@@ -37,10 +39,21 @@ function toLines(src: string): Line[] {
   const rows = src.split(/\r?\n/);
   rows.forEach((rawRow, idx) => {
     const text = stripComment(rawRow);
-    if (text.trim() === "") return;
+    if (text.trim() === "") {
+      out.push({ indent: -1, text: "", raw: rawRow, no: idx + 1, blank: true });
+      return;
+    }
     const indent = text.length - text.trimStart().length;
     out.push({ indent, text: text.trim(), raw: rawRow, no: idx + 1 });
   });
+  // Blank lines carry the indent of the next content line, so they stay inside
+  // the block they belong to instead of being dropped before parsing.
+  while (out.length > 0 && out[0].blank) out.shift();
+  while (out.length > 0 && out[out.length - 1].blank) out.pop();
+  for (let i = out.length - 1, nextIndent = 0; i >= 0; i--) {
+    if (out[i].blank) out[i].indent = nextIndent;
+    else nextIndent = out[i].indent;
+  }
   return out;
 }
 
@@ -116,8 +129,11 @@ function parseFlow(text: string, line: number): unknown {
     while (pos < src.length) {
       const ch = src[pos];
       if (quote === '"' && ch === "\\") {
-        out += unescapeDouble(src.slice(pos, pos + 2).replace(/^\\/, ""), line);
-        pos += 2;
+        // Keep the whole escape sequence together: unescapeDouble expects the
+        // leading backslash and reads four hex digits after \u.
+        const len = src[pos + 1] === "u" ? 6 : 2;
+        out += unescapeDouble(src.slice(pos, pos + len), line);
+        pos += len;
         continue;
       }
       if (ch === quote) {
@@ -229,14 +245,23 @@ function blockScalar(indicator: string, children: Line[]): string {
     : indicator.includes("+")
       ? "keep"
       : "clip";
-  const strip = Math.min(...children.map((c) => c.indent));
-  const rows = children.map((c) => c.raw.slice(strip).replace(/\t/g, "    "));
+  const content = children.filter((c) => !c.blank);
+  const strip =
+    content.length === 0
+      ? 0
+      : Math.min(...content.map((c) => c.indent));
+  const rows = children.map((c) =>
+    c.blank ? "" : c.raw.slice(strip).replace(/\t/g, "    "),
+  );
   let joined: string;
   if (fold) {
     joined = "";
     for (const row of rows) {
       if (joined === "") joined = row;
-      else if (row.trim() === "" || joined.endsWith(" ")) joined += "\n" + row;
+      else if (row.trim() === "") joined += "\n" + row;
+      // A folded line after a blank line is not joined to the previous one.
+      else if (joined.endsWith("\n")) joined += row.trimStart();
+      else if (joined.endsWith(" ")) joined += "\n" + row;
       else joined += " " + row.trim();
     }
   } else {
@@ -247,7 +272,13 @@ function blockScalar(indicator: string, children: Line[]): string {
   return joined;
 }
 
-function parseLines(lines: Line[]): unknown {
+function parseLines(input: Line[]): unknown {
+  let start = 0;
+  let end = input.length;
+  while (start < end && input[start].blank) start++;
+  while (end > start && input[end - 1].blank) end--;
+  const lines = input.slice(start, end);
+  if (lines.length === 0) return null;
   const base = lines[0].indent;
   const first = lines[0].text;
 
@@ -261,6 +292,10 @@ function parseSeq(lines: Line[], base: number): unknown[] {
   let i = 0;
   while (i < lines.length) {
     const line = lines[i];
+    if (line.blank) {
+      i++;
+      continue;
+    }
     if (line.indent < base)
       throw new YamlError("Unexpected indentation", line.no);
     if (line.indent > base)
@@ -308,6 +343,10 @@ function parseMap(lines: Line[], base: number): Record<string, unknown> {
   let i = 0;
   while (i < lines.length) {
     const line = lines[i];
+    if (line.blank) {
+      i++;
+      continue;
+    }
     if (line.indent < base)
       throw new YamlError("Unexpected indentation", line.no);
     if (line.indent > base)

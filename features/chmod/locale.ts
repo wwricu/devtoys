@@ -25,6 +25,7 @@ export const strings = {
     privateFolder: "Private folder",
     worldWritable: "World writable",
     setuidBinary: "Setuid binary",
+    invalidInput: "Enter three or four octal digits (0-7)",
   },
   zh: {
     owner: "所有者 (u)",
@@ -52,5 +53,6 @@ export const strings = {
     privateFolder: "私有目录",
     worldWritable: "全局可写",
     setuidBinary: "Setuid 程序",
+    invalidInput: "请输入三位或四位八进制数字 (0-7)",
   },
 };

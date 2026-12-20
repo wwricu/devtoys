@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import {
   CopyButton,
   Panel,
@@ -107,8 +107,9 @@ const examples = ["192.168.1.10/24", "10.0.0.0 255.255.0.0", "203.0.113.45/32"];
 export default function CidrTool() {
   const { t } = useLang();
   const L = useText(strings);
-  const [stored, setStored] = useStoredState<string>("cidr.input", "");
-  const [text, setText] = useState(stored);
+  // The stored address is the input itself, so a restored value shows up as
+  // soon as useStoredState finishes reading localStorage.
+  const [text, setText] = useStoredState<string>("cidr.input", "");
   const result = useMemo(() => parseCidr(text), [text]);
 
   return (
@@ -121,7 +122,6 @@ export default function CidrTool() {
           spellCheck={false}
           onChange={(e) => {
             setText(e.target.value);
-            setStored(e.target.value);
           }}
         />
         {examples.map((ex) => (
@@ -129,7 +129,6 @@ export default function CidrTool() {
             key={ex}
             onClick={() => {
               setText(ex);
-              setStored(ex);
             }}
             title={ex}
           >
@@ -139,7 +138,6 @@ export default function CidrTool() {
         <ToolButton
           onClick={() => {
             setText("");
-            setStored("");
           }}
         >
           {t.clear}

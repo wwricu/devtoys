@@ -58,7 +58,7 @@ function singular(value: string): string {
 }
 
 const identifier = (name: string): string =>
-  /^[A-Za-z_$][\w$]*$/.test(name) ? name : `"${name}"`;
+  /^[A-Za-z_$][\w$]*$/.test(name) ? name : JSON.stringify(name);
 
 /** `A | B` inside an array type needs brackets to stay one element type. */
 const bracketed = (inner: string): string =>
