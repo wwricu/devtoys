@@ -53,6 +53,7 @@ export function parseColor(text: string): Rgba | null {
     if (nums.some((n) => Number.isNaN(n))) return null;
 
     if (kind === "rgb" || kind === "rgba") {
+      if (nums.length < 3) return null;
       const scale = parts[0]?.endsWith("%");
       return {
         r: clamp255(scale ? (nums[0] / 100) * 255 : nums[0]),
@@ -62,6 +63,7 @@ export function parseColor(text: string): Rgba | null {
       };
     }
     if (kind === "hsl" || kind === "hsla") {
+      if (nums.length < 3) return null;
       return hslToRgba({
         h: ((nums[0] % 360) + 360) % 360,
         s: clamp1(nums[1] / 100),

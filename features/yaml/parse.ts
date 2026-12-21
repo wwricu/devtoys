@@ -34,10 +34,28 @@ function stripComment(text: string): string {
   return text;
 }
 
+/** `key: |`, `- >-` and friends open a block scalar on the line they close. */
+const BLOCK_HEAD = /(?:^|:\s*|-\s*)([|>][-+]?[0-9]*)$/;
+
 function toLines(src: string): Line[] {
   const out: Line[] = [];
   const rows = src.split(/\r?\n/);
+  // Indent of the line that opened the current block scalar, or -1 outside one.
+  let blockIndent = -1;
   rows.forEach((rawRow, idx) => {
+    if (blockIndent >= 0) {
+      // Inside a block scalar every character is content, "#" included.
+      if (rawRow.trim() === "") {
+        out.push({ indent: -1, text: "", raw: rawRow, no: idx + 1, blank: true });
+        return;
+      }
+      const indent = rawRow.length - rawRow.trimStart().length;
+      if (indent > blockIndent) {
+        out.push({ indent, text: rawRow.trim(), raw: rawRow, no: idx + 1 });
+        return;
+      }
+      blockIndent = -1;
+    }
     const text = stripComment(rawRow);
     if (text.trim() === "") {
       out.push({ indent: -1, text: "", raw: rawRow, no: idx + 1, blank: true });
@@ -45,6 +63,7 @@ function toLines(src: string): Line[] {
     }
     const indent = text.length - text.trimStart().length;
     out.push({ indent, text: text.trim(), raw: rawRow, no: idx + 1 });
+    if (BLOCK_HEAD.test(text)) blockIndent = indent;
   });
   // Blank lines carry the indent of the next content line, so they stay inside
   // the block they belong to instead of being dropped before parsing.
@@ -284,7 +303,10 @@ function parseLines(input: Line[]): unknown {
 
   if (first === "-" || first.startsWith("- ") || /^-[^\s]/.test(first))
     return parseSeq(lines, base);
-  return parseMap(lines, base);
+  if (splitKey(first) !== null) return parseMap(lines, base);
+  // A whole document that is one scalar, e.g. `42`, `true` or `"text"`.
+  if (lines.length === 1) return parseScalarToken(first, lines[0].no);
+  throw new YamlError(`Expected 'key: value', got '${first}'`, lines[0].no);
 }
 
 function parseSeq(lines: Line[], base: number): unknown[] {
@@ -333,6 +355,10 @@ function parseSeq(lines: Line[], base: number): unknown[] {
 
 function parseItemScalar(item: Line[]): unknown {
   const [head, ...rest] = item;
+  if (/^[|>][-+]?[0-9]*$/.test(head.text)) {
+    if (rest.length === 0) throw new YamlError("Block scalar has no content", head.no);
+    return blockScalar(head.text, rest);
+  }
   if (rest.length > 0)
     throw new YamlError("Nested data under a scalar item is not supported", rest[0].no);
   return parseScalarToken(head.text, head.no);

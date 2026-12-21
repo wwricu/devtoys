@@ -404,7 +404,14 @@ function needsTable(value: unknown): value is Table {
 }
 
 function needsArrayOfTables(value: unknown): value is unknown[] {
-  return Array.isArray(value) && value.some((item) => isPlainTable(item));
+  // Only an all-table array can be written as [[table]] blocks; a mixed array
+  // (numbers or strings beside tables) has to stay inline, otherwise those
+  // entries would be dropped.
+  return (
+    Array.isArray(value) &&
+    value.length > 0 &&
+    value.every((item) => isPlainTable(item))
+  );
 }
 
 function dotted(key: string): string {
